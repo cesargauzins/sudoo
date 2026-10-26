@@ -12,8 +12,9 @@ let gameEnded = false;
 let startTime = null;
 let timerInterval = null;
 let elapsedTime = 0;
-let finalResult = null;    // { finalValue, distance, perfect, time }
+let finalResult = null;    // { finalValue, distance, perfect, time, hints }
 let currentStreak = 0;
+let hintsUsed = 0;         // indices utilisés sur la tentative en cours (pénalisent le classement)
 
 document.addEventListener('DOMContentLoaded', () => {
     initializeFirebase();
@@ -195,9 +196,9 @@ function minNumbersToReach(sets, value) {
     return best;
 }
 
-// Retrouve une suite d'opérations menant à la cible (affichée en fin de partie
-// quand le joueur ne l'a pas trouvée, pour montrer que c'était faisable).
-function findSolution(numbers, goal) {
+// Retrouve une suite d'opérations menant à la cible : [{ x, y, op, r }], ou null.
+// Sert à l'indice (première étape) et à la solution montrée en fin de partie.
+function findSolutionSteps(numbers, goal) {
     const seen = new Set();
     function search(values, steps) {
         if (values.includes(goal)) return steps;
@@ -210,13 +211,13 @@ function findSolution(numbers, goal) {
                 if (i === j) continue;
                 const x = values[i], y = values[j];
                 const candidates = [];
-                if (i < j) candidates.push([x + y, '+'], [x * y, '×']);
-                if (x > y) candidates.push([x - y, '−']);
-                if (y > 1 && x % y === 0) candidates.push([x / y, '÷']);
-                for (const [r, sym] of candidates) {
+                if (i < j) candidates.push([x + y, '+'], [x * y, '*']);
+                if (x > y) candidates.push([x - y, '-']);
+                if (y > 1 && x % y === 0) candidates.push([x / y, '/']);
+                for (const [r, op] of candidates) {
                     const rest = values.filter((_, k) => k !== i && k !== j);
                     rest.push(r);
-                    const found = search(rest, [...steps, `${x} ${sym} ${y} = ${r}`]);
+                    const found = search(rest, [...steps, { x, y, op, r }]);
                     if (found) return found;
                 }
             }
@@ -224,6 +225,51 @@ function findSolution(numbers, goal) {
         return null;
     }
     return search(numbers.slice(), []);
+}
+
+const OP_SYMBOLS = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+
+function findSolution(numbers, goal) {
+    const steps = findSolutionSteps(numbers, goal);
+    return steps && steps.map(s => `${s.x} ${OP_SYMBOLS[s.op]} ${s.y} = ${s.r}`);
+}
+
+// Indice : joue automatiquement la prochaine étape d'une solution. Si les calculs
+// déjà faits ne permettent plus d'atteindre la cible, on repart des nombres de départ.
+function useHint() {
+    if (gameEnded || document.getElementById('hint-btn').disabled) return;
+
+    let available = tiles.filter(t => !t.used);
+    let steps = findSolutionSteps(available.map(t => t.value), target);
+    let restarted = false;
+
+    if (!steps || steps.length === 0) {
+        tiles = tiles.filter(t => !t.computed);
+        tiles.forEach(t => t.used = false);
+        history = [];
+        lastResultId = null;
+        document.getElementById('mathoo-target').classList.remove('reached');
+        available = tiles.slice();
+        steps = findSolutionSteps(available.map(t => t.value), target);
+        restarted = true;
+    }
+    if (!steps || steps.length === 0) return;
+
+    const step = steps[0];
+    const left = available.find(t => t.value === step.x);
+    const right = available.find(t => t.value === step.y && t.id !== left.id);
+
+    hintsUsed++;
+    updateHintButton();
+    firstOperand = null;
+    chosenOp = null;
+
+    if (restarted) showMessage('💡 Vos calculs ne menaient pas à la cible : on repart du début', 'info');
+    performOperationBetween(left, right, step.op, true);
+}
+
+function updateHintButton() {
+    document.getElementById('hints-count').textContent = hintsUsed;
 }
 
 // ---------- Initialisation / animation d'intro ----------
@@ -241,6 +287,9 @@ function initializeGame() {
     gameEnded = false;
     elapsedTime = 0;
     finalResult = null;
+    hintsUsed = 0;
+    updateHintButton();
+    document.getElementById('hint-btn').disabled = true;
 
     updateStreakDisplay();
     document.getElementById('timer').textContent = '00:00';
@@ -268,6 +317,9 @@ function restartMathoo() {
     gameEnded = false;
     elapsedTime = 0;
     finalResult = null;
+    hintsUsed = 0;
+    updateHintButton();
+    document.getElementById('hint-btn').disabled = true;
 
     document.getElementById('timer').textContent = '00:00';
     document.getElementById('mathoo-steps').innerHTML = '';
@@ -368,6 +420,7 @@ function animateSpinningElement(el, finalValue, totalDuration, randomValueFn, on
 
 function onIntroComplete() {
     renderTiles();
+    document.getElementById('hint-btn').disabled = false;
     updateOperatorButtonsState();
     updateValidateButtonState();
     startTimer();
@@ -408,6 +461,7 @@ function setupEventListeners() {
     document.getElementById('undo-btn').addEventListener('click', undo);
     document.getElementById('reset-btn').addEventListener('click', resetGame);
     document.getElementById('validate-btn').addEventListener('click', validate);
+    document.getElementById('hint-btn').addEventListener('click', useHint);
 
     document.getElementById('view-leaderboard-btn').addEventListener('click', showLeaderboard);
     document.getElementById('close-leaderboard').addEventListener('click', closeLeaderboard);
@@ -501,7 +555,7 @@ function updateValidateButtonState() {
     document.getElementById('validate-btn').disabled = !canValidate;
 }
 
-function performOperationBetween(leftTile, rightTile, op) {
+function performOperationBetween(leftTile, rightTile, op, fromHint = false) {
     let resultValue;
     switch (op) {
         case '+': resultValue = leftTile.value + rightTile.value; break;
@@ -517,15 +571,15 @@ function performOperationBetween(leftTile, rightTile, op) {
     tiles.push(resultTile);
     lastResultId = resultTile.id;
 
-    const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[op];
     history.push({
         leftId: leftTile.id,
         rightId: rightTile.id,
         resultId: resultTile.id,
         leftVal: leftTile.value,
         rightVal: rightTile.value,
-        opSymbol,
-        resultVal: resultValue
+        opSymbol: OP_SYMBOLS[op],
+        resultVal: resultValue,
+        hint: fromHint
     });
 
     renderTiles();
@@ -608,7 +662,7 @@ function endRound(finalValue) {
 
     const distance = Math.abs(target - finalValue);
     const perfect = distance === 0;
-    finalResult = { finalValue, distance, perfect, time: elapsedTime };
+    finalResult = { finalValue, distance, perfect, time: elapsedTime, hints: hintsUsed };
 
     markTodayCompleted();
     updateStreakOnCompletion();
@@ -617,6 +671,7 @@ function endRound(finalValue) {
     document.getElementById('undo-btn').disabled = true;
     document.getElementById('reset-btn').disabled = true;
     document.getElementById('validate-btn').disabled = true;
+    document.getElementById('hint-btn').disabled = true;
 
     if (perfect) celebrate();
 
@@ -647,7 +702,7 @@ function renderSteps() {
     history.forEach(step => {
         const chip = document.createElement('span');
         chip.className = 'mathoo-step-chip';
-        chip.textContent = `${step.leftVal} ${step.opSymbol} ${step.rightVal} = ${step.resultVal}`;
+        chip.textContent = `${step.hint ? "💡 " : ""}${step.leftVal} ${step.opSymbol} ${step.rightVal} = ${step.resultVal}`;
         container.appendChild(chip);
     });
 }
@@ -734,6 +789,9 @@ function showResultModal() {
         titleEl.classList.remove('perfect');
         textEl.textContent = `Vous avez obtenu ${finalResult.finalValue} (cible : ${target})`;
     }
+    if (finalResult.hints > 0) {
+        textEl.textContent += ` — avec ${finalResult.hints} indice${finalResult.hints > 1 ? 's' : ''} 💡`;
+    }
 
     document.getElementById('result-distance').textContent = finalResult.perfect ? '0 🎯' : finalResult.distance;
     document.getElementById('result-time').textContent = formatTime(finalResult.time);
@@ -755,7 +813,7 @@ function showResultModal() {
         history.forEach(step => {
             const chip = document.createElement('span');
             chip.className = 'mathoo-step-chip';
-            chip.textContent = `${step.leftVal} ${step.opSymbol} ${step.rightVal} = ${step.resultVal}`;
+            chip.textContent = `${step.hint ? "💡 " : ""}${step.leftVal} ${step.opSymbol} ${step.rightVal} = ${step.resultVal}`;
             stepsContainer.appendChild(chip);
         });
     }
@@ -819,6 +877,7 @@ async function submitMathooScore() {
             result: finalResult.finalValue,
             distance: finalResult.distance,
             perfect: finalResult.perfect,
+            hints: finalResult.hints,
             date: new Date().toISOString(),
             timestamp: Date.now()
         };
@@ -871,10 +930,7 @@ async function showLeaderboard() {
             return;
         }
 
-        scores.sort((a, b) => {
-            if ((a.distance || 0) !== (b.distance || 0)) return (a.distance || 0) - (b.distance || 0);
-            return (a.time || 0) - (b.time || 0);
-        });
+        scores.sort(compareMathooScores);
 
         leaderboardList.innerHTML = '';
         scores.forEach((s, index) => {
@@ -891,7 +947,7 @@ async function showLeaderboard() {
             item.innerHTML = `
                 <div class="rank-col">${medal} ${rank}</div>
                 <div class="name-col">${escapeHtml(s.name)}</div>
-                <div class="time-col">${resultDisplay}<br><small class="lb-time">⏱️ ${formatTime(s.time || 0)}</small></div>
+                <div class="time-col">${resultDisplay}<br><small class="lb-time">⏱️ ${formatTime(s.time || 0)}${s.hints ? ` · 💡${s.hints}` : ''}</small></div>
                 <div class="date-col">${date}</div>
             `;
 
@@ -899,9 +955,7 @@ async function showLeaderboard() {
         });
 
         if (gameEnded && finalResult) {
-            const userPosition = scores.findIndex(s =>
-                (s.distance || 0) > finalResult.distance ||
-                ((s.distance || 0) === finalResult.distance && (s.time || 0) >= finalResult.time)) + 1;
+            const userPosition = scores.findIndex(s => compareMathooScores(s, finalResult) >= 0) + 1;
             const totalPlayers = scores.length;
             if (userPosition > 0) {
                 const percentile = Math.round((1 - (userPosition / totalPlayers)) * 100);
@@ -916,6 +970,13 @@ async function showLeaderboard() {
         console.error('Erreur lors du chargement du classement:', error);
         leaderboardList.innerHTML = '<div class="loading">Erreur lors du chargement du classement</div>';
     }
+}
+
+// Le plus proche de la cible d'abord, puis le moins d'indices, puis le plus rapide.
+function compareMathooScores(a, b) {
+    if ((a.distance || 0) !== (b.distance || 0)) return (a.distance || 0) - (b.distance || 0);
+    if ((a.hints || 0) !== (b.hints || 0)) return (a.hints || 0) - (b.hints || 0);
+    return (a.time || 0) - (b.time || 0);
 }
 
 function closeLeaderboard() {

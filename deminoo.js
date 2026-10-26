@@ -257,7 +257,6 @@ function countAdjacentMines(cells, row, col) {
 function initializeGame() {
     board = createEmptyBoard();
     minesPlaced = false;
-    flagMode = false;
     gameEnded = false;
     isWon = false;
     revealedCount = 0;
@@ -267,7 +266,7 @@ function initializeGame() {
 
     document.getElementById('timer').textContent = '00:00';
     document.getElementById('mines-left').textContent = MINE_COUNT;
-    document.getElementById('flag-toggle-btn').classList.remove('active');
+    setFlagMode(false);
     document.getElementById('flag-toggle-btn').disabled = false;
     document.getElementById('reset-btn').disabled = false;
 
@@ -289,17 +288,53 @@ function renderGrid() {
             el.style.animationDelay = `${Math.min(delayIndex * 6, 300)}ms`;
             delayIndex++;
 
-            el.addEventListener('click', () => onCellClick(row, col));
+            el.addEventListener('click', () => {
+                if (el._longPressed) { el._longPressed = false; return; }
+                onCellClick(row, col);
+            });
             el.addEventListener('contextmenu', (e) => {
                 e.preventDefault();
+                // Sur mobile, l'appui long déclenche aussi un "clic droit" : déjà géré au toucher
+                if (Date.now() - lastTouchTime < 1000) return;
                 toggleFlag(row, col);
             });
+            attachLongPress(el, row, col);
 
             container.appendChild(el);
         }
     }
 
     updateAllCellsDisplay();
+}
+
+// Appui long sur mobile = drapeau (le clic qui suit le relâchement est ignoré).
+const LONG_PRESS_MS = 400;
+let lastTouchTime = 0;
+
+function attachLongPress(el, row, col) {
+    let pressTimer = null;
+    const cancel = () => { clearTimeout(pressTimer); pressTimer = null; };
+
+    el.addEventListener('touchstart', () => {
+        lastTouchTime = Date.now();
+        el._longPressed = false;
+        cancel();
+        pressTimer = setTimeout(() => {
+            pressTimer = null;
+            if (gameEnded || board[row][col].revealed) return;
+            el._longPressed = true;
+            toggleFlag(row, col);
+            if (navigator.vibrate) navigator.vibrate(30);
+        }, LONG_PRESS_MS);
+    }, { passive: true });
+
+    el.addEventListener('touchend', (e) => {
+        lastTouchTime = Date.now();
+        cancel();
+        if (el._longPressed) e.preventDefault();
+    });
+    el.addEventListener('touchmove', cancel, { passive: true });
+    el.addEventListener('touchcancel', cancel);
 }
 
 // ---------- Chronomètre ----------
@@ -353,8 +388,15 @@ function setupEventListeners() {
 
 function toggleFlagMode() {
     if (gameEnded) return;
-    flagMode = !flagMode;
-    document.getElementById('flag-toggle-btn').classList.toggle('active', flagMode);
+    setFlagMode(!flagMode);
+}
+
+function setFlagMode(on) {
+    flagMode = on;
+    const btn = document.getElementById('flag-toggle-btn');
+    btn.classList.toggle('active', on);
+    btn.textContent = on ? '🚩 Drapeau : ON' : '🚩 Drapeau';
+    document.getElementById('deminoo-grid').classList.toggle('flag-mode', on);
 }
 
 function onCellClick(row, col) {
@@ -494,6 +536,7 @@ function gameOver(explodedRow, explodedCol) {
 }
 
 function disableControls() {
+    setFlagMode(false);
     document.getElementById('flag-toggle-btn').disabled = true;
     document.getElementById('reset-btn').disabled = true;
 }

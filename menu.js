@@ -191,8 +191,10 @@ function renderLettroScores(scores, listEl) {
 }
 
 function renderMathooScores(scores, listEl) {
+    // Le plus proche de la cible d'abord, puis le moins d'indices, puis le plus rapide.
     scores.sort((a, b) => {
         if ((a.distance || 0) !== (b.distance || 0)) return (a.distance || 0) - (b.distance || 0);
+        if ((a.hints || 0) !== (b.hints || 0)) return (a.hints || 0) - (b.hints || 0);
         return (a.time || 0) - (b.time || 0);
     });
 
@@ -209,7 +211,7 @@ function renderMathooScores(scores, listEl) {
         item.innerHTML = `
             <div class="rank-col">${medal} ${rank}</div>
             <div class="name-col">${escapeHtml(s.name)}</div>
-            <div class="time-col">${resultDisplay}<br><small class="lb-time">⏱️ ${formatTime(s.time || 0)}</small></div>
+            <div class="time-col">${resultDisplay}<br><small class="lb-time">⏱️ ${formatTime(s.time || 0)}${s.hints ? ` · 💡${s.hints}` : ''}</small></div>
             <div class="date-col">${date}</div>
         `;
         listEl.appendChild(item);

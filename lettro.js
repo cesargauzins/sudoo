@@ -1,6 +1,6 @@
-// Lettro (affiché sous le nom "Rapidoo") — grille de 12 lettres (4x3), 5 minutes, un maximum de mots français.
+// Lettro (affiché sous le nom "Rapidoo") — grille de 12 lettres (4x3), 4 minutes, un maximum de mots français.
 
-const ROUND_DURATION = 300; // secondes
+const ROUND_DURATION = 240; // secondes
 const GRID_LETTER_COUNT = 12;
 
 let database = null;
@@ -316,7 +316,7 @@ function submitWord() {
     }
 
     if (!canFormFromGrid(normalized)) {
-        rejectWord('Lettres non disponibles dans la grille');
+        rejectWord(describeMissingLetters(normalized));
         return;
     }
 
@@ -353,6 +353,23 @@ function canFormFromGrid(word) {
         if ((letterCounts[ch] || 0) < needed[ch]) return false;
     }
     return true;
+}
+
+// Chaque case ne sert qu'une fois : on dit précisément quelle lettre manque, pour
+// qu'un mot valide refusé faute de lettres ne passe pas pour un mot inconnu.
+function describeMissingLetters(word) {
+    const needed = {};
+    for (const ch of word.toUpperCase()) needed[ch] = (needed[ch] || 0) + 1;
+    const parts = [];
+    for (const ch in needed) {
+        const have = letterCounts[ch] || 0;
+        if (have >= needed[ch]) continue;
+        if (have === 0) parts.push(`pas de ${ch}`);
+        else if (have === 1) parts.push(`un seul ${ch}`);
+        else parts.push(`seulement ${have} ${ch}`);
+    }
+    const text = `${parts.join(', ')} dans la grille`;
+    return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function rejectWord(reason) {

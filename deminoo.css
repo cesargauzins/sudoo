@@ -37,6 +37,9 @@
     color: #333;
     cursor: pointer;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
     transition: background 0.15s ease, transform 0.1s ease;
     animation: deminooCellIn 0.35s ease backwards;
 }
@@ -81,9 +84,29 @@
 .deminoo-cell.n7 { color: #333333; }
 .deminoo-cell.n8 { color: #757575; }
 
-.deminoo-flag-toggle.active {
-    background: #8e24aa;
-    box-shadow: 0 0 15px rgba(171, 71, 188, 0.6);
+/* Mode drapeau : grille orange qui pulse, cases teintées, bouton orange vif */
+.deminoo-grid {
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.deminoo-grid.flag-mode {
+    background: linear-gradient(135deg, #ff9800 0%, #e53935 100%);
+    animation: deminooFlagPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes deminooFlagPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 112, 67, 0.55), 0 8px 22px rgba(229, 57, 53, 0.35); }
+    50% { box-shadow: 0 0 0 7px rgba(255, 112, 67, 0), 0 8px 22px rgba(229, 57, 53, 0.35); }
+}
+
+.deminoo-grid.flag-mode .deminoo-cell:not(.revealed):not(.flagged) {
+    background: linear-gradient(135deg, #fff8f0 0%, #ffe9d6 100%);
+}
+
+.deminoo-flag-toggle.active,
+.deminoo-flag-toggle.active:hover {
+    background: linear-gradient(135deg, #ff9800 0%, #e53935 100%);
+    box-shadow: 0 0 0 3px rgba(255, 152, 0, 0.35), 0 4px 14px rgba(229, 57, 53, 0.45);
 }
 
 /* Modale de résultat */

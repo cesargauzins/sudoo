@@ -194,6 +194,12 @@ h1 {
     box-shadow: 0 4px 12px rgba(251, 140, 0, 0.3);
 }
 
+.btn-warning:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
 .btn-leaderboard {
     background: #ffa726;
     color: white;
