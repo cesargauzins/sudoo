@@ -34,7 +34,9 @@ body {
     max-height: calc(100svh - 8px);
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    /* Si l'écran est trop bas pour tout afficher, on peut défiler au lieu de perdre les boutons */
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 header {
