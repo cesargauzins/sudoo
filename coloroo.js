@@ -1,9 +1,9 @@
 // Coloroo — Trouver le carré dont la couleur diffère légèrement des autres.
-// À chaque niveau réussi, la grille s'agrandit (jusqu'à 7x7) et l'écart de couleur
+// À chaque niveau réussi, la grille s'agrandit (jusqu'à 6x6) et l'écart de couleur
 // diminue. Pas de chrono : la partie s'arrête à la première erreur.
 
 const MIN_GRID_SIZE = 2;
-const MAX_GRID_SIZE = 7;
+const MAX_GRID_SIZE = 6;
 // Écart de couleur mesuré dans OKLab, un espace où une même distance paraît à peu
 // près aussi visible quelle que soit la teinte : aucun tirage n'est avantagé.
 // L'écart suit une exponentielle décroissante : il chute vite sur les premiers
@@ -64,7 +64,7 @@ function markTodayCompleted() {
 
 // ---------- Difficulté ----------
 
-// 2x2, puis une ligne et une colonne de plus tous les 3 niveaux : 7x7 dès le niveau 15.
+// 2x2, puis une ligne et une colonne de plus tous les 3 niveaux : 6x6 dès le niveau 12.
 function gridSizeForLevel(n) {
     return Math.min(MAX_GRID_SIZE, MIN_GRID_SIZE + Math.floor(n / 3));
 }
