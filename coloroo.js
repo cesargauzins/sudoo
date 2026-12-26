@@ -1,14 +1,16 @@
 // Coloroo — Trouver le carré dont la couleur diffère légèrement des autres.
-// À chaque niveau réussi, la grille s'agrandit (jusqu'à 9x9) et l'écart de couleur
+// À chaque niveau réussi, la grille s'agrandit (jusqu'à 7x7) et l'écart de couleur
 // diminue. Pas de chrono : la partie s'arrête à la première erreur.
 
 const MIN_GRID_SIZE = 2;
-const MAX_GRID_SIZE = 9;
+const MAX_GRID_SIZE = 7;
 // Écart de couleur mesuré dans OKLab, un espace où une même distance paraît à peu
 // près aussi visible quelle que soit la teinte : aucun tirage n'est avantagé.
-const FIRST_COLOR_GAP = 0.11;
-const COLOR_GAP_DECAY = 0.9;
-const MIN_COLOR_GAP = 0.005;
+// L'écart suit une exponentielle décroissante : il chute vite sur les premiers
+// niveaux, puis se tasse vers MIN_COLOR_GAP, presque invisible.
+const FIRST_COLOR_GAP = 0.16;
+const COLOR_GAP_DECAY = 0.88; // plus petit = chute plus rapide
+const MIN_COLOR_GAP = 0.006;
 
 let database = null;
 let level = 1;
@@ -51,6 +53,8 @@ function getTodayKey() {
 }
 
 function isTodayCompleted() {
+    // En local, on peut rejouer à volonté pour tester
+    if (['localhost', '127.0.0.1'].includes(location.hostname)) return false;
     return localStorage.getItem(`coloroo-completed-${getTodayKey()}`) === 'true';
 }
 
@@ -60,13 +64,13 @@ function markTodayCompleted() {
 
 // ---------- Difficulté ----------
 
-// 2x2, puis une ligne et une colonne de plus tous les 2 niveaux : 9x9 dès le niveau 14.
+// 2x2, puis une ligne et une colonne de plus tous les 3 niveaux : 7x7 dès le niveau 15.
 function gridSizeForLevel(n) {
-    return Math.min(MAX_GRID_SIZE, MIN_GRID_SIZE + Math.floor(n / 2));
+    return Math.min(MAX_GRID_SIZE, MIN_GRID_SIZE + Math.floor(n / 3));
 }
 
 function colorGapForLevel(n) {
-    return Math.max(MIN_COLOR_GAP, FIRST_COLOR_GAP * Math.pow(COLOR_GAP_DECAY, n - 1));
+    return MIN_COLOR_GAP + (FIRST_COLOR_GAP - MIN_COLOR_GAP) * Math.pow(COLOR_GAP_DECAY, n - 1);
 }
 
 // ---------- Couleurs ----------
