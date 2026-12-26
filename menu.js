@@ -1,4 +1,4 @@
-// Menu principal — classement consultable pour les 3 jeux sans y entrer.
+// Menu principal — classement consultable pour tous les jeux sans y entrer.
 
 let database = null;
 let currentGame = 'sudoku';
@@ -79,7 +79,7 @@ async function loadLeaderboard() {
     const requestId = ++loadLeaderboard.requestId;
 
     subTabs.style.display = currentGame === 'sudoku' ? 'flex' : 'none';
-    resultLabel.textContent = currentGame === 'mathoo' ? 'Résultat' : (currentGame === 'lettro' ? 'Score' : 'Temps');
+    resultLabel.textContent = { mathoo: 'Résultat', lettro: 'Score', coloroo: 'Niveaux' }[currentGame] || 'Temps';
 
     listEl.classList.add('loading-fade');
 
@@ -112,6 +112,8 @@ async function loadLeaderboard() {
             renderLettroScores(scores, listEl);
         } else if (currentGame === 'mathoo') {
             renderMathooScores(scores, listEl);
+        } else if (currentGame === 'coloroo') {
+            renderColorooScores(scores, listEl);
         } else {
             // 'sudoku' et 'deminoo' partagent le même format (temps + perdu)
             renderSudokuScores(scores, listEl);
@@ -212,6 +214,29 @@ function renderMathooScores(scores, listEl) {
             <div class="rank-col">${medal} ${rank}</div>
             <div class="name-col">${escapeHtml(s.name)}</div>
             <div class="time-col">${resultDisplay}<br><small class="lb-time">⏱️ ${formatTime(s.time || 0)}${s.hints ? ` · 💡${s.hints}` : ''}</small></div>
+            <div class="date-col">${date}</div>
+        `;
+        listEl.appendChild(item);
+    });
+}
+
+function renderColorooScores(scores, listEl) {
+    // Le plus de niveaux réussis d'abord, puis le premier à avoir fait ce score.
+    scores.sort((a, b) => (b.levels || 0) - (a.levels || 0) || (a.timestamp || 0) - (b.timestamp || 0));
+
+    listEl.innerHTML = '';
+    scores.forEach((s, index) => {
+        const item = document.createElement('div');
+        item.className = 'leaderboard-item';
+        const rank = index + 1;
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '';
+        if (rank <= 3) item.classList.add('top-3');
+        const date = new Date(s.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+
+        item.innerHTML = `
+            <div class="rank-col">${medal} ${rank}</div>
+            <div class="name-col">${escapeHtml(s.name)}</div>
+            <div class="time-col">🎨 ${Number(s.levels) || 0}</div>
             <div class="date-col">${date}</div>
         `;
         listEl.appendChild(item);

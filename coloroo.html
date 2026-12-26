@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coloroo - Sudoo</title>
+    <link rel="icon" type="image/png" href="coloroo-icon.png">
+    <link rel="apple-touch-icon" href="coloroo-icon.png">
+    <link rel="stylesheet" href="common.css?v=20261028a">
+    <link rel="stylesheet" href="coloroo.css?v=20261226c">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="index.html" class="back-to-menu" title="Retour au menu">← Menu</a>
+            <h1>Coloroo</h1>
+            <button id="view-leaderboard-btn" class="btn btn-leaderboard">🏆 Voir le Classement</button>
+        </header>
+
+        <div class="game-controls-bar coloroo-stats">
+            <div class="stat-badge">
+                <span>🎨 Niveau</span>
+                <span id="level" class="stat-badge-value">1</span>
+            </div>
+        </div>
+
+        <div class="coloroo-grid" id="coloroo-grid"></div>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <!-- Modal résultat -->
+    <div id="coloroo-result-modal" class="modal">
+        <div class="modal-content coloroo-result-content">
+            <h2>🎨 Partie terminée !</h2>
+            <p id="coloroo-result-text"></p>
+            <div class="time-display">
+                <span>Niveaux réussis :</span>
+                <span id="result-level" class="final-time">0</span>
+            </div>
+            <div class="name-input-container">
+                <label for="coloroo-player-name">Entrez votre nom pour enregistrer votre score :</label>
+                <input type="text" id="coloroo-player-name" maxlength="10" placeholder="Votre nom" />
+            </div>
+            <button id="submit-coloroo-score-btn" class="btn btn-primary">📊 Enregistrer mon score</button>
+            <button id="skip-coloroo-score-btn" class="btn btn-secondary">Passer</button>
+        </div>
+    </div>
+
+    <!-- Modal classement -->
+    <div id="leaderboard-modal" class="modal">
+        <div class="modal-content leaderboard-content">
+            <span class="close-btn" id="close-leaderboard">&times;</span>
+            <h2>🏆 Classement Mondial - Coloroo</h2>
+            <div id="user-rank" class="user-rank" style="display:none;"></div>
+            <div class="leaderboard-header">
+                <span class="rank-col">Rang</span>
+                <span class="name-col">Joueur</span>
+                <span class="time-col">Niveaux</span>
+                <span class="date-col">Date</span>
+            </div>
+            <div id="leaderboard-list" class="leaderboard-list">
+                <div class="loading">Chargement...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="coloroo.js?v=20261226c"></script>
+</body>
+</html>

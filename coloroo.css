@@ -1,0 +1,69 @@
+/* ============================================
+   COLOROO.CSS — Trouver le carré de couleur différente
+   Dépend de common.css (chargé avant ce fichier)
+   ============================================ */
+
+.coloroo-stats .stat-badge {
+    font-weight: 600;
+    color: #555;
+}
+
+/* Fond blanc neutre : un fond coloré fausserait la perception des teintes */
+.coloroo-grid {
+    display: grid;
+    flex-shrink: 0;
+    gap: 4px;
+    width: min(100%, 440px, calc(100svh - 209px));
+    aspect-ratio: 1 / 1;
+    margin: 10px auto;
+}
+
+.coloroo-cell {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    border-radius: 12%;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.coloroo-cell:focus-visible {
+    outline: 3px solid #333;
+    outline-offset: 1px;
+}
+
+.coloroo-cell.wrong {
+    opacity: 0.25;
+    cursor: default;
+    animation: nameShake 0.35s ease;
+}
+
+.coloroo-cell.found {
+    animation: colorooFound 0.35s ease;
+}
+
+/* La bonne case, montrée en fin de partie */
+.coloroo-cell.answer {
+    outline: 4px solid #333;
+    outline-offset: -2px;
+    z-index: 1;
+}
+
+@keyframes colorooFound {
+    50% { transform: scale(1.18); }
+}
+
+.coloroo-result-content {
+    text-align: center;
+}
+
+#submit-coloroo-score-btn,
+#skip-coloroo-score-btn {
+    width: 100%;
+}
+
+#submit-coloroo-score-btn {
+    margin-bottom: 10px;
+}
